@@ -2,19 +2,25 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 public class text {
     public static void main(String[] args) {
         BitmapUserActiveSystem.UserMonthSignIn userSign = new BitmapUserActiveSystem.UserMonthSignIn(30);
         List<Integer> checkins= new ArrayList<>();
-        System.out.println("请输入你几号打过卡（再次回车结束）");
+        System.out.println("请输入打卡日期（1~30，回车空行结束录入）");
         Scanner check= new Scanner(System.in);
         while (true){
             String line1 = check.nextLine().trim();
             if (line1.isEmpty()){
                 break;
             }else {
+                try{
                 checkins.add(Integer.parseInt(line1));
+                } catch (NumberFormatException e) {
+                    System.out.println("数字类型错误！！");
+                }
             }
         }
 
@@ -32,31 +38,66 @@ public class text {
             if (line2.isEmpty()){
                 break;
             }else {
-                System.out.println(line2+"号是否打卡: " + userSign.isSigned(Integer.parseInt(line2)));
+                try{
+                    System.out.println(line2+"号是否打卡: " + userSign.isSigned(Integer.parseInt(line2)));
+                } catch (NumberFormatException e) {
+                    System.out.println("数字类型错误！！");
+                }
+
             }
         }
         System.out.println("====== 月度打卡与连续签到统计 ======");
         System.out.println("本月累计打卡: " + userSign.getTotalSignedDays());
         System.out.println("本月最长连续签到天数: " + userSign.getMaxContinuousDays() + " 天");
 
-        System.out.println("====== 平台日活 (DAU) 与跨日留存运算 ======");
+        System.out.println("===== 平台日活（DAU）与跨日留存运算 =====");
         BitmapUserActiveSystem.PlatformActiveService service = new BitmapUserActiveSystem.PlatformActiveService();
 
+// 预置
         for (int id : Arrays.asList(101, 102, 103, 104, 105)) {
             service.recordActive("2026-06-01", id);
         }
-
         for (int id : Arrays.asList(103, 104, 105, 106, 107)) {
             service.recordActive("2026-06-02", id);
         }
 
-        System.out.println("2026-06-01 DAU: " + service.getDau("2026-06-01"));
-        System.out.println("2026-06-02 DAU: " + service.getDau("2026-06-02"));
+        Scanner sc = new Scanner(System.in);
+        String date1 = null, date2 = null;
 
-        int retained = service.getBothDays("2026-06-01", "2026-06-02");
-        System.out.println("两日连续活跃留存人数 (AND 交集): " + retained);
+// 输入第一个日期
+        while (true) {
+            System.out.print("请输入第一个日期（yyyy-MM-dd）：");
+            String d = sc.nextLine().trim();
+            try {
+                LocalDate.parse(d);
+                date1 = d;
+                break;
+            } catch (DateTimeParseException e) {
+                System.out.println("日期格式错误，请按 yyyy-MM-dd 重新输入！");
+            }
+        }
+// 输入第二个日期
+        while (true) {
+            System.out.print("请输入第二个日期（yyyy-MM-dd）：");
+            String d = sc.nextLine().trim();
+            try {
+                LocalDate.parse(d);
+                date2 = d;
+                break;
+            } catch (DateTimeParseException e) {
+                System.out.println("日期格式错误，请按 yyyy-MM-dd 重新输入！");
+            }
+        }
 
-        int totalDistinct = service.getSingleDays("2026-06-01", "2026-06-02");
-        System.out.println("两日累计去重活跃人数 (OR 并集): " + totalDistinct);
+        System.out.println(date1 + " DAU：" + service.getDau(date1));
+        System.out.println(date2 + " DAU：" + service.getDau(date2));
+
+        int retained = service.getBothDays(date1, date2);
+        System.out.println("两日连续活跃留存人数（AND 交集）：" + retained);
+
+        int totalDistinct = service.getSingleDays(date1, date2);
+        System.out.println("两日累计去重活跃人数（OR 并集）：" + totalDistinct);
+
+        sc.close();
     }
 }
