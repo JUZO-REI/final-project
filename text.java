@@ -7,7 +7,19 @@ import java.time.format.DateTimeParseException;
 
 public class text {
     public static void main(String[] args) {
-        BitmapUserActiveSystem.UserMonthSignIn userSign = new BitmapUserActiveSystem.UserMonthSignIn(30);
+        System.out.println("请输入这个月的总天数");
+        Scanner month =new Scanner(System.in);
+        int m=0;
+        while (true){
+            int ms = month.nextInt();
+            if (ms<1 || ms>31){
+                System.out.println("数据不符合常理,请重新输入");
+            }else {
+                m=ms;
+                break;
+            }
+        }
+        BitmapUserActiveSystem.UserMonthSignIn userSign = new BitmapUserActiveSystem.UserMonthSignIn(m);
         List<Integer> checkins= new ArrayList<>();
         System.out.println("请输入打卡日期（1~30，回车空行结束录入）");
         Scanner check= new Scanner(System.in);

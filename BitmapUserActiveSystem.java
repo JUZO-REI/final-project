@@ -7,6 +7,9 @@ public class BitmapUserActiveSystem {
         private final int daysInMonth;
 
         public UserMonthSignIn(int daysInMonth) {
+            if (daysInMonth < 1 ||  31< daysInMonth) {
+                throw new IllegalArgumentException("日期: " + daysInMonth + "不正常" );
+            }
             this.daysInMonth = daysInMonth;
         }
 
@@ -44,11 +47,23 @@ public class BitmapUserActiveSystem {
     }
 
     public static class PlatformActiveService {
+        private static final int MAX_USER_ID = 100_000_000;
+        // 最大保留天数，防止内存无限增长
+        private static final int MAX_CACHE_DAYS = 30;
         private final Map<String, BitSet> activemaps = new HashMap<>();
 
         public synchronized void recordActive(String date, int userId) {
-            activemaps.computeIfAbsent(date, k -> new BitSet()).set(userId);
-        } //如果有这个日期就直接在这个日期的表里（位图）对应用户的位置标记活跃，如果这个日期没有位图就新建一个然后标记，意味着他是这个日期第一个活跃的人
+            if (!activemaps.containsKey(date) && activemaps.size() >= MAX_CACHE_DAYS) {
+                String oldestDate = Collections.min(activemaps.keySet());
+                activemaps.remove(oldestDate);
+            }
+            BitSet bitSet = activemaps.get(date);
+            if (bitSet == null) {
+                bitSet = new BitSet(MAX_USER_ID);
+                activemaps.put(date, bitSet);
+            }
+            bitSet.set(userId);
+        }
 
         public synchronized int getDau(String date) {//这天活跃的人数
             BitSet bs = activemaps.get(date);
